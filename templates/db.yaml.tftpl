@@ -1,0 +1,21 @@
+#cloud-config
+apt:
+  proxy: ${apt_proxy}
+package_update: true
+packages:
+  - postgresql
+write_files:
+  - path: /root/setup-db.sh
+    permissions: "0700"
+    content: |
+      #!/bin/bash
+      set -e
+      PGCONF=$(ls -d /etc/postgresql/*/main)
+      sed -i "s/^#listen_addresses = 'localhost'/listen_addresses = '*'/" $PGCONF/postgresql.conf
+      echo "host appdb appuser ${app_subnet} scram-sha-256" >> $PGCONF/pg_hba.conf
+      systemctl restart postgresql
+      sudo -u postgres psql -c "CREATE USER appuser WITH PASSWORD '${db_password}';"
+      sudo -u postgres psql -c "CREATE DATABASE appdb OWNER appuser;"
+      sudo -u postgres psql -d appdb -c "CREATE TABLE visits (id SERIAL PRIMARY KEY, visited_at TIMESTAMP DEFAULT now()); ALTER TABLE visits OWNER TO appuser;"
+runcmd:
+  - bash /root/setup-db.sh

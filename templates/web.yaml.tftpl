@@ -1,0 +1,41 @@
+#cloud-config
+apt:
+  proxy: ${apt_proxy}
+package_update: true
+packages:
+  - nginx
+write_files:
+  - path: /etc/nginx/sites-available/three-tier
+    content: |
+      server {
+          listen 80 default_server;
+          root /var/www/html;
+          index index.html;
+
+          location /api/ {
+              proxy_pass http://${app_ip}:${app_port};
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+          }
+      }
+  - path: /var/www/html/index.html
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head><meta charset="utf-8"><title>Three-tier app on OpenStack</title></head>
+      <body>
+        <h1>Three-tier app on OpenStack</h1>
+        <p>Web: Nginx on web-vm. API: Flask on app-vm. Database: PostgreSQL on db-vm.</p>
+        <p id="result">Loading...</p>
+        <script>
+          fetch('/api/visits').then(r => r.json()).then(d => {
+            document.getElementById('result').textContent =
+              'Visits: ' + d.visits + ' (served by ' + d.app_host + ', data from ' + d.db_host + ')';
+          }).catch(() => { document.getElementById('result').textContent = 'API not reachable'; });
+        </script>
+      </body>
+      </html>
+runcmd:
+  - rm -f /etc/nginx/sites-enabled/default
+  - ln -sf /etc/nginx/sites-available/three-tier /etc/nginx/sites-enabled/three-tier
+  - systemctl restart nginx

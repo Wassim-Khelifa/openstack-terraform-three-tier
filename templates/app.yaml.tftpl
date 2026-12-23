@@ -1,0 +1,53 @@
+#cloud-config
+apt:
+  proxy: ${apt_proxy}
+package_update: true
+packages:
+  - python3-flask
+  - python3-psycopg2
+  - gunicorn
+write_files:
+  - path: /opt/api/app.py
+    content: |
+      import os
+      import socket
+      import psycopg2
+      from flask import Flask, jsonify
+
+      app = Flask(__name__)
+
+      def db():
+          return psycopg2.connect(host=os.environ["DB_HOST"], dbname="appdb",
+                                  user="appuser", password=os.environ["DB_PASSWORD"])
+
+      @app.route("/api/health")
+      def health():
+          return jsonify(status="ok", host=socket.gethostname())
+
+      @app.route("/api/visits")
+      def visits():
+          conn = db()
+          with conn, conn.cursor() as cur:
+              cur.execute("INSERT INTO visits DEFAULT VALUES")
+              cur.execute("SELECT count(*) FROM visits")
+              count = cur.fetchone()[0]
+          conn.close()
+          return jsonify(visits=count, app_host=socket.gethostname(), db_host=os.environ["DB_HOST"])
+  - path: /etc/systemd/system/api.service
+    content: |
+      [Unit]
+      Description=Three-tier demo API
+      After=network-online.target
+
+      [Service]
+      Environment=DB_HOST=${db_ip}
+      Environment=DB_PASSWORD=${db_password}
+      WorkingDirectory=/opt/api
+      ExecStart=/usr/bin/gunicorn --bind 0.0.0.0:${app_port} app:app
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now api

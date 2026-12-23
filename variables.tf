@@ -37,3 +37,37 @@ variable "app_port" {
   type        = number
   default     = 5000
 }
+
+variable "image_name" {
+  description = "Glance image used by all instances"
+  type        = string
+  default     = "ubuntu-24.04-minimal"
+}
+
+variable "instance_ram_mb" {
+  description = "RAM per instance"
+  type        = number
+  default     = 512
+}
+
+variable "ssh_public_key_path" {
+  description = "Public key injected into the instances"
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
+}
+
+variable "instance_ips" {
+  description = "Fixed private IP of each tier's instance"
+  type        = map(string)
+  default = {
+    web = "10.0.1.10"
+    app = "10.0.2.10"
+    db  = "10.0.3.10"
+  }
+}
+
+variable "apt_proxy" {
+  description = "Package proxy on the Ubuntu host (apt-cacher-ng)"
+  type        = string
+  default     = "http://172.24.4.1:3142"
+}
