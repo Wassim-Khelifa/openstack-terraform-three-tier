@@ -71,3 +71,9 @@ variable "apt_proxy" {
   type        = string
   default     = "http://172.24.4.1:3142"
 }
+
+variable "author" {
+  description = "Name shown on the web page"
+  type        = string
+  default     = "Wassim Khalifa"
+}

@@ -11,5 +11,6 @@ locals {
     db_ip       = var.instance_ips["db"]
     app_port    = var.app_port
     db_password = random_password.db.result
+    author      = var.author
   }
 }
